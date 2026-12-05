@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS BI STUDIO // Photo & File to SQL, Excel & Power BI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #00f5d4;
+      --accent-2: #7b2cbf;
+    }
+    body {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      background-color: #050811;
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(0, 245, 212, 0.09), transparent 35%),
+        radial-gradient(circle at 88% 20%, rgba(123, 44, 191, 0.12), transparent 40%),
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass {
+      background: rgba(13, 20, 36, 0.76);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .choice-btn {
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(15, 23, 42, 0.65);
+    }
+    .choice-btn:hover {
+      border-color: rgba(0, 245, 212, 0.45);
+      transform: translateY(-1px);
+    }
+    .choice-btn.active-cyan {
+      background: linear-gradient(135deg, rgba(0, 245, 212, 0.18), rgba(0, 187, 249, 0.08));
+      border-color: #00f5d4;
+      box-shadow: 0 0 22px rgba(0, 245, 212, 0.2);
+      color: #ffffff;
+    }
+    .choice-btn.active-amber {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(251, 191, 36, 0.08));
+      border-color: #f59e0b;
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.22);
+      color: #ffffff;
+    }
+    .template-card {
+      transition: all 0.22s ease;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .template-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+    .template-card.selected {
+      border-color: #00f5d4;
+      box-shadow: 0 0 0 1px #00f5d4, 0 10px 30px -10px rgba(0, 245, 212, 0.35);
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #070b16; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+  </style>
+</head>
+<body class="antialiased selection:bg-teal-400 selection:text-slate-950">
+
+  <!-- Top Telemetry Navbar -->
+  <header class="sticky top-0 z-40 glass border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 via-cyan-500 to-purple-600 p-[1px]">
+          <div class="w-full h-full bg-slate-950 rounded-xl flex items-center justify-center">
+            <i data-lucide="cpu" class="w-5 h-5 text-teal-300"></i>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold tracking-wider text-lg bg-gradient-to-r from-white via-teal-200 to-cyan-400 bg-clip-text text-transparent">NEXUS BI STUDIO</span>
+            <span class="mono text-[10px] px-2 py-0.5 rounded-full bg-teal-400/10 text-teal-300 border border-teal-400/30">SQL + OCR ENGINE</span>
+          </div>
+          <p class="text-xs text-slate-400">Ingest Photos or Files &rarr; Normalize in SQL &rarr; Export Excel or Power BI</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button id="btnLoadSample" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 flex items-center gap-2 transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-teal-300"></i>
+          Load Demo SQL Data
+        </button>
+        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs mono">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          SQL ENGINE ONLINE
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-7">
+
+    <!-- LEFT CONTROL COLUMN (5 cols) -->
+    <section class="lg:col-span-5 space-y-6">
+
+      <!-- STEP 1: DATA INGESTION (FILE OR PHOTO) -->
+      <div class="glass rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="mono text-xs px-2 py-0.5 rounded bg-teal-400/15 text-teal-300 border border-teal-400/30">01</span>
+            <h2 class="font-semibold text-base tracking-wide">DATA INGESTION SOURCE</h2>
+          </div>
+          <span id="ingestSpinner" class="hidden text-xs text-teal-300 mono flex items-center gap-1.5">
+            <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Parsing to SQL...
+          </span>
+        </div>
+
+        <!-- Tabs: Upload File vs Take Photo -->
+        <div class="grid grid-cols-2 gap-2.5 p-1 rounded-xl bg-slate-950/70 border border-white/5">
+          <button id="tabFile" onclick="switchIngestTab('file')" class="py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 bg-teal-400/15 text-teal-300 border border-teal-400/40 transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Receive a File
+          </button>
+          <button id="tabPhoto" onclick="switchIngestTab('photo')" class="py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 text-slate-400 hover:text-white transition">
+            <i data-lucide="camera" class="w-4 h-4"></i> Take a Photo
+          </button>
+        </div>
+
+        <!-- File Dropzone Panel -->
+        <div id="panelFile" class="space-y-3">
+          <label for="fileInput" id="dropZone" class="cursor-pointer group flex flex-col items-center justify-center border-2 border-dashed border-slate-700 hover:border-teal-400/70 rounded-xl p-7 text-center transition bg-slate-950/40">
+            <div class="w-12 h-12 rounded-full bg-teal-400/10 border border-teal-400/25 flex items-center justify-center mb-3 group-hover:scale-110 transition">
+              <i data-lucide="upload-cloud" class="w-6 h-6 text-teal-300"></i>
+            </div>
+            <p class="text-sm font-medium text-slate-200">Drop CSV, Excel, JSON, TSV, or Table Image</p>
+            <p class="text-xs text-slate-400 mt-1">Automatically typed &amp; indexed into SQL tables</p>
+            <input id="fileInput" type="file" accept=".csv,.xlsx,.xls,.json,.tsv,.png,.jpg,.jpeg,.webp" class="hidden" />
+          </label>
+        </div>
+
+        <!-- Camera Photo Capture Panel -->
+        <div id="panelPhoto" class="hidden space-y-3">
+          <div class="relative rounded-xl overflow-hidden bg-slate-950 border border-white/10 aspect-video flex items-center justify-center">
+            <video id="cameraVideo" autoplay playsinline class="w-full h-full object-cover hidden"></video>
+            <canvas id="cameraCanvas" class="hidden"></canvas>
+            <div id="cameraPlaceholder" class="text-center p-5 space-y-2">
+              <i data-lucide="scan-line" class="w-9 h-9 text-teal-300 mx-auto opacity-80"></i>
+              <p class="text-xs text-slate-300">Point your webcam or phone camera at any printed table, invoice, receipt, or screen.</p>
+            </div>
+            <div class="pointer-events-none absolute inset-3 border border-teal-400/20 rounded-lg"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btnStartCamera" onclick="startCamera()" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 flex items-center justify-center gap-2">
+              <i data-lucide="video" class="w-4 h-4 text-teal-300"></i> Open Live Camera
+            </button>
+            <button id="btnSnapPhoto" onclick="snapPhoto()" disabled class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-teal-400 text-slate-950 hover:bg-teal-300 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+              <i data-lucide="aperture" class="w-4 h-4"></i> Capture &amp; OCR
+            </button>
+          </div>
+
+          <label class="cursor-pointer w-full py-2 px-3 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 border border-white/10 text-slate-300 flex items-center justify-center gap-2 transition">
+            <i data-lucide="smartphone" class="w-4 h-4 text-purple-400"></i>
+            Or Snap / Upload Photo File Directly
+            <input id="photoFileInput" type="file" accept="image/*" capture="environment" class="hidden" />
+          </label>
+        </div>
+
+        <div id="statusBanner" class="hidden text-xs px-3.5 py-2.5 rounded-xl border"></div>
+      </div>
+
+      <!-- STEP 2: OUTPUT STRUCTURE & PLATFORM BUTTONS -->
+      <div class="glass rounded-2xl p-5 space-y-5">
+        <div class="flex items-center gap-2">
+          <span class="mono text-xs px-2 py-0.5 rounded bg-teal-400/15 text-teal-300 border border-teal-400/30">02</span>
+          <h2 class="font-semibold text-base tracking-wide">SELECT FORMAT &amp; PLATFORM</h2>
+        </div>
+
+        <!-- Toggle 1: Table vs Dashboard -->
+        <div class="space-y-2">
+          <label class="text-xs uppercase tracking-wider text-slate-400 mono">Output Structure</label>
+          <div class="grid grid-cols-2 gap-3">
+            <button id="btnModeTable" onclick="setOutputMode('table')" class="choice-btn rounded-xl p-3.5 text-left space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-sm">Table</span>
+                <i data-lucide="table-2" class="w-4 h-4 text-teal-300"></i>
+              </div>
+              <p class="text-[11px] text-slate-400">Clean, typed, filterable structured grid</p>
+            </button>
+
+            <button id="btnModeDashboard" onclick="setOutputMode('dashboard')" class="choice-btn active-cyan rounded-xl p-3.5 text-left space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-sm">Dashboard</span>
+                <i data-lucide="layout-dashboard" class="w-4 h-4 text-teal-300"></i>
+              </div>
+              <p class="text-[11px] text-slate-300">KPI scorecards, charts &amp; visual themes</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Toggle 2: Excel vs Power BI -->
+        <div class="space-y-2">
+          <label class="text-xs uppercase tracking-wider text-slate-400 mono">Target BI Platform</label>
+          <div class="grid grid-cols-2 gap-3">
+            <button id="btnPlatExcel" onclick="setPlatform('excel')" class="choice-btn active-amber rounded-xl p-3.5 text-left space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-sm">Excel</span>
+                <i data-lucide="sheet" class="w-4 h-4 text-emerald-400"></i>
+              </div>
+              <p class="text-[11px] text-slate-300">Native <code class="mono">.xlsx</code> tables &amp; embedded charts</p>
+            </button>
+
+            <button id="btnPlatPowerBI" onclick="setPlatform('powerbi')" class="choice-btn rounded-xl p-3.5 text-left space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold text-sm">Power BI</span>
+                <i data-lucide="bar-chart-big" class="w-4 h-4 text-amber-400"></i>
+              </div>
+              <p class="text-[11px] text-slate-400">Live <code class="mono">.pbids</code> + Theme JSON + DAX</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- CONDITIONAL STEP 3: DASHBOARD TEMPLATES + "MORE" BUTTON -->
+        <div id="templateSection" class="space-y-3 pt-2 border-t border-white/10">
+          <div class="flex items-center justify-between">
+            <div>
+              <label class="text-xs uppercase tracking-wider text-teal-300 mono">Dashboard Templates</label>
+              <p class="text-[11px] text-slate-400">Select a visual architecture for your export</p>
+            </div>
+            <span id="templateCounter" class="mono text-[11px] text-slate-400"></span>
+          </div>
+
+          <div id="templateGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[340px] overflow-y-auto pr-1"></div>
+
+          <button id="btnMoreTemplates" onclick="loadMoreTemplates()" class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 border border-teal-400/30 text-teal-300 flex items-center justify-center gap-2 transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>More</span>
+            <span class="text-slate-400 font-normal">(Show Additional Unique Templates)</span>
+          </button>
+        </div>
+
+        <!-- GENERATE & DOWNLOAD CTA -->
+        <button id="btnExport" onclick="triggerExport()" disabled class="w-full py-4 px-5 rounded-xl font-bold text-sm tracking-wide bg-gradient-to-r from-teal-400 via-cyan-400 to-sky-500 text-slate-950 hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed shadow-lg shadow-teal-500/20 flex items-center justify-center gap-2.5 transition">
+          <i data-lucide="download" class="w-5 h-5"></i>
+          <span id="exportBtnLabel">Generate Excel Dashboard</span>
+        </button>
+      </div>
+
+    </section>
+
+    <!-- RIGHT LIVE PREVIEW & SQL TELEMETRY STAGE (7 cols) -->
+    <section class="lg:col-span-7 space-y-6">
+
+      <!-- Empty State -->
+      <div id="emptyStage" class="glass rounded-2xl p-12 text-center flex flex-col items-center justify-center min-h-[540px] space-y-5">
+        <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-teal-400/20 to-purple-600/20 border border-teal-400/30 flex items-center justify-center">
+          <i data-lucide="layers" class="w-10 h-10 text-teal-300"></i>
+        </div>
+        <div class="max-w-md space-y-2">
+          <h3 class="text-xl font-bold">Awaiting Data Stream</h3>
+          <p class="text-sm text-slate-400">Upload a spreadsheet/CSV, snap a photo of a physical table or receipt, or load the demo telemetry to activate the live SQL studio.</p>
+        </div>
+        <button onclick="document.getElementById('btnLoadSample').click()" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-teal-400 text-slate-950 hover:bg-teal-300 flex items-center gap-2 transition">
+          <i data-lucide="zap" class="w-4 h-4"></i> Launch Instant Demo Dataset
+        </button>
+      </div>
+
+      <!-- Active Data Stage -->
+      <div id="activeStage" class="hidden space-y-6">
+
+        <!-- Dataset SQL Header Bar -->
+        <div class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h2 id="dsTitle" class="font-bold text-lg text-white">—</h2>
+              <span id="dsSourceBadge" class="mono text-[10px] px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/30">FILE</span>
+            </div>
+            <p class="text-xs text-slate-400 mono mt-0.5">
+              SQL Table: <span id="dsTableName" class="text-teal-300">—</span> &bull;
+              <span id="dsDimensions">0 rows &times; 0 cols</span>
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="toggleSqlDrawer()" class="px-3 py-1.5 rounded-lg text-xs mono bg-slate-900 hover:bg-slate-800 border border-white/15 text-teal-300 flex items-center gap-1.5">
+              <i data-lucide="terminal" class="w-3.5 h-3.5"></i> SQL Console
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive SQL Console Drawer -->
+        <div id="sqlDrawer" class="hidden glass rounded-2xl p-4 space-y-3 border border-teal-400/30">
+          <div class="flex items-center justify-between">
+            <span class="mono text-xs text-teal-300 font-semibold">READ-ONLY SQL PLAYGROUND</span>
+            <button onclick="runCustomSql()" class="px-3 py-1 rounded-lg text-xs font-semibold bg-teal-400 text-slate-950 hover:bg-teal-300">Run SELECT</button>
+          </div>
+          <textarea id="sqlInput" rows="2" class="w-full rounded-xl bg-slate-950 border border-white/10 p-3 text-xs mono text-teal-200 focus:outline-none focus:border-teal-400"></textarea>
+          <div id="sqlError" class="hidden text-xs text-rose-400 mono"></div>
+          <div class="text-[11px] text-slate-400 mono">
+            Auto-Executed Analytics SQL:
+            <pre id="executedSqlLog" class="mt-1 p-2.5 rounded-lg bg-slate-950/90 text-slate-300 overflow-x-auto text-[10px]"></pre>
+          </div>
+        </div>
+
+        <!-- DASHBOARD LIVE PREVIEW CANVAS -->
+        <div id="dashboardPreviewContainer" class="rounded-2xl p-5 border border-white/10 transition-colors duration-300 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+            <div>
+              <span id="previewThemeBadge" class="mono text-[10px] uppercase tracking-widest px-2 py-0.5 rounded bg-white/10">LIVE PREVIEW</span>
+              <h3 id="previewThemeName" class="text-base font-bold mt-1">Neon Cyber Executive</h3>
+            </div>
+            <span id="previewPlatformTag" class="mono text-xs opacity-80">Target: EXCEL (.xlsx)</span>
+          </div>
+
+          <!-- 4 SQL KPI Cards -->
+          <div id="kpiGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+          <!-- 2 Live Charts -->
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div id="chartCard1" class="md:col-span-3 rounded-xl p-4 border border-white/10">
+              <p id="chart1Title" class="text-xs font-semibold uppercase tracking-wider mb-2 opacity-80">Primary SQL Metric</p>
+              <div class="h-56"><canvas id="primaryCanvas"></canvas></div>
+            </div>
+            <div id="chartCard2" class="md:col-span-2 rounded-xl p-4 border border-white/10">
+              <p id="chart2Title" class="text-xs font-semibold uppercase tracking-wider mb-2 opacity-80">Category Share</p>
+              <div class="h-56"><canvas id="secondaryCanvas"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STRUCTURED SQL DATA TABLE PREVIEW -->
+        <div id="tablePreviewContainer" class="glass rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold tracking-wide flex items-center gap-2">
+              <i data-lucide="database" class="w-4 h-4 text-teal-300"></i>
+              SQL Normalized Records Preview
+            </h3>
+            <span class="mono text-[11px] text-slate-400">Showing up to 50 rows</span>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-white/10 max-h-80">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead id="sqlTableHead" class="bg-slate-900/95 sticky top-0 text-slate-300 mono uppercase text-[11px]"></thead>
+              <tbody id="sqlTableBody" class="divide-y divide-white/5"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      outputMode: 'dashboard',    // 'table' | 'dashboard'
+      platform: 'excel',          // 'excel' | 'powerbi'
+      templates: [],
+      templateOffset: 0,
+      templateTotal: 0,
+      selectedTemplateId: 'cyber_neon',
+      currentDataset: null,
+      currentAnalytics: null,
+      mediaStream: null,
+      chart1: null,
+      chart2: null
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      loadMoreTemplates(true);
+      updateExportButtonLabel();
+
+      document.getElementById('fileInput').addEventListener('change', (e) => {
+        if (e.target.files[0]) uploadBlob(e.target.files[0], e.target.files[0].name, 'file');
+      });
+
+      const dz = document.getElementById('dropZone');
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('border-teal-400'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('border-teal-400'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('border-teal-400');
+        if (e.dataTransfer.files[0]) uploadBlob(e.dataTransfer.files[0], e.dataTransfer.files[0].name, '');
+      });
+
+      document.getElementById('photoFileInput').addEventListener('change', (e) => {
+        if (e.target.files[0]) uploadBlob(e.target.files[0], e.target.files[0].name, 'photo');
+      });
+
+      document.getElementById('btnLoadSample').addEventListener('click', loadDemoData);
+    });
+
+    function switchIngestTab(tab) {
+      const isFile = tab === 'file';
+      document.getElementById('panelFile').classList.toggle('hidden', !isFile);
+      document.getElementById('panelPhoto').classList.toggle('hidden', isFile);
+
+      const tFile = document.getElementById('tabFile');
+      const tPhoto = document.getElementById('tabPhoto');
+      if (isFile) {
+        tFile.className = 'py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 bg-teal-400/15 text-teal-300 border border-teal-400/40 transition';
+        tPhoto.className = 'py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 text-slate-400 hover:text-white transition';
+        stopCamera();
+      } else {
+        tPhoto.className = 'py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 bg-teal-400/15 text-teal-300 border border-teal-400/40 transition';
+        tFile.className = 'py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 text-slate-400 hover:text-white transition';
+      }
+    }
+
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
+          audio: false
+        });
+        state.mediaStream = stream;
+        const video = document.getElementById('cameraVideo');
+        video.srcObject = stream;
+        video.classList.remove('hidden');
+        document.getElementById('cameraPlaceholder').classList.add('hidden');
+        document.getElementById('btnSnapPhoto').disabled = false;
+      } catch (err) {
+        showStatus('Camera permission unavailable in this browser context. Use the "Snap / Upload Photo File Directly" button below!', true);
+      }
+    }
+
+    function stopCamera() {
+      if (state.mediaStream) {
+        state.mediaStream.getTracks().forEach(t => t.stop());
+        state.mediaStream = null;
+      }
+      const video = document.getElementById('cameraVideo');
+      video.classList.add('hidden');
+      document.getElementById('cameraPlaceholder').classList.remove('hidden');
+      document.getElementById('btnSnapPhoto').disabled = true;
+    }
+
+    function snapPhoto() {
+      const video = document.getElementById('cameraVideo');
+      const canvas = document.getElementById('cameraCanvas');
+      if (!video.videoWidth) return;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        if (blob) {
+          uploadBlob(blob, `Camera_Scan_${Date.now()}.png`, 'photo');
+        }
+      }, 'image/png', 0.95);
+    }
+
+    function setOutputMode(mode) {
+      state.outputMode = mode;
+      document.getElementById('btnModeTable').classList.toggle('active-cyan', mode === 'table');
+      document.getElementById('btnModeDashboard').classList.toggle('active-cyan', mode === 'dashboard');
+
+      document.getElementById('templateSection').classList.toggle('hidden', mode !== 'dashboard');
+      if (state.currentDataset) {
+        document.getElementById('dashboardPreviewContainer').classList.toggle('hidden', mode !== 'dashboard');
+      }
+      updateExportButtonLabel();
+    }
+
+    function setPlatform(platform) {
+      state.platform = platform;
+      document.getElementById('btnPlatExcel').classList.toggle('active-amber', platform === 'excel');
+      document.getElementById('btnPlatPowerBI').classList.toggle('active-amber', platform === 'powerbi');
+
+      const tag = platform === 'excel' ? 'Target: EXCEL (.xlsx)' : 'Target: POWER BI (.pbids + Theme + DAX)';
+      document.getElementById('previewPlatformTag').textContent = tag;
+      updateExportButtonLabel();
+    }
+
+    function updateExportButtonLabel() {
+      const platName = state.platform === 'excel' ? 'Excel' : 'Power BI';
+      const modeName = state.outputMode === 'table' ? 'Table' : 'Dashboard';
+      document.getElementById('exportBtnLabel').textContent = `Generate & Download ${platName} ${modeName}`;
+    }
+
+    async function loadMoreTemplates(reset = false) {
+      if (reset) {
+        state.templates = [];
+        state.templateOffset = 0;
+      }
+      const res = await fetch(`/api/templates?offset=${state.templateOffset}&limit=4`);
+      const data = await res.json();
+      state.templates.push(...data.items);
+      state.templateOffset += data.items.length;
+      state.templateTotal = data.total;
+
+      renderTemplateCards();
+
+      const btnMore = document.getElementById('btnMoreTemplates');
+      if (!data.has_more) {
+        btnMore.classList.add('hidden');
+      } else {
+        btnMore.classList.remove('hidden');
+      }
+      document.getElementById('templateCounter').textContent = `${state.templates.length} / ${state.templateTotal} Loaded`;
+    }
+
+    function renderTemplateCards() {
+      const grid = document.getElementById('templateGrid');
+      grid.innerHTML = state.templates.map(t => {
+        const isSelected = t.id === state.selectedTemplateId;
+        const swatches = t.palette.slice(0, 4).map(c =>
+          `<span class="w-3 h-3 rounded-full border border-white/20" style="background:${c}"></span>`
+        ).join('');
+        return `
+          <div onclick="selectTemplate('${t.id}')" class="template-card cursor-pointer rounded-xl p-3 space-y-2 ${isSelected ? 'selected' : ''}" style="background:${t.card_hex}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] mono uppercase px-1.5 py-0.5 rounded bg-black/30" style="color:${t.primary_hex}">${t.category}</span>
+              <div class="flex items-center gap-1">${swatches}</div>
+            </div>
+            <h4 class="font-semibold text-xs text-white truncate">${t.name}</h4>
+            <p class="text-[11px] text-slate-300/80 line-clamp-2 leading-snug">${t.tagline}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectTemplate(templateId) {
+      state.selectedTemplateId = templateId;
+      renderTemplateCards();
+      if (state.currentDataset && state.currentAnalytics) {
+        renderDashboardPreview();
+      }
+    }
+
+    function getSelectedTemplateObj() {
+      return state.templates.find(t => t.id === state.selectedTemplateId) || state.templates[0];
+    }
+
+    async function uploadBlob(blob, filename, sourceOverride) {
+      setLoading(true);
+      const formData = new FormData();
+      formData.append('file', blob, filename);
+      if (sourceOverride) formData.append('source_override', sourceOverride);
+
+      try {
+        const res = await fetch('/api/ingest', { method: 'POST', body: formData });
+        const payload = await res.json();
+        if (!res.ok) throw new Error(payload.detail || 'Ingestion failed');
+        applyDatasetPayload(payload);
+        showStatus(`Ingested "${payload.dataset.name}" into SQL table ${payload.dataset.table_name}`, false);
+      } catch (err) {
+        showStatus(err.message, true);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function loadDemoData() {
+      setLoading(true);
+      try {
+        const res = await fetch('/api/sample', { method: 'POST' });
+        const payload = await res.json();
+        applyDatasetPayload(payload);
+        showStatus(`Loaded demo telemetry into SQL table ${payload.dataset.table_name}`, false);
+      } catch (err) {
+        showStatus('Failed to load demo data.', true);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function applyDatasetPayload(payload) {
+      state.currentDataset = payload.dataset;
+      state.currentAnalytics = payload.analytics;
+
+      document.getElementById('emptyStage').classList.add('hidden');
+      document.getElementById('activeStage').classList.remove('hidden');
+      document.getElementById('btnExport').disabled = false;
+
+      document.getElementById('dsTitle').textContent = payload.dataset.name;
+      document.getElementById('dsSourceBadge').textContent = payload.dataset.source_type.toUpperCase();
+      document.getElementById('dsTableName').textContent = payload.dataset.table_name;
+      document.getElementById('dsDimensions').textContent = `${payload.dataset.row_count} rows × ${payload.dataset.col_count} cols`;
+
+      document.getElementById('sqlInput').value = `SELECT * FROM "${payload.dataset.table_name}" LIMIT 15`;
+      document.getElementById('executedSqlLog').textContent = (payload.analytics.executed_sql || []).join(';\n\n') + ';';
+
+      document.getElementById('dashboardPreviewContainer').classList.toggle('hidden', state.outputMode !== 'dashboard');
+      renderDashboardPreview();
+      renderDataTable(payload.dataset.columns.map(c => c.name), payload.analytics.preview_rows, payload.dataset.columns);
+      lucide.createIcons();
+    }
+
+    function renderDashboardPreview() {
+      const tpl = getSelectedTemplateObj();
+      const analytics = state.currentAnalytics;
+      if (!tpl || !analytics) return;
+
+      const container = document.getElementById('dashboardPreviewContainer');
+      container.style.backgroundColor = tpl.bg_hex;
+      container.style.color = tpl.text_hex;
+      container.style.borderColor = tpl.primary_hex + '55';
+
+      document.getElementById('previewThemeName').textContent = tpl.name;
+      document.getElementById('previewThemeName').style.color = tpl.primary_hex;
+
+      const kpiGrid = document.getElementById('kpiGrid');
+      kpiGrid.innerHTML = (analytics.kpis || []).map(k => `
+        <div class="rounded-xl p-3.5 border border-white/10" style="background:${tpl.card_hex}; border-top: 3px solid ${tpl.primary_hex}">
+          <div class="text-[10px] mono uppercase opacity-75 truncate">${k.label}</div>
+          <div class="text-xl font-bold mt-1 truncate" style="color:${tpl.text_hex}">
+            ${typeof k.value === 'number' ? k.value.toLocaleString() : k.value}
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('chartCard1').style.backgroundColor = tpl.card_hex;
+      document.getElementById('chartCard2').style.backgroundColor = tpl.card_hex;
+      document.getElementById('chart1Title').textContent = `${analytics.primary_metric} by ${analytics.primary_category}`;
+      document.getElementById('chart2Title').textContent = `${analytics.primary_category} Distribution`;
+
+      const labels = (analytics.chart_series || []).map(s => s.category);
+      const values = (analytics.chart_series || []).map(s => s.metric_primary);
+
+      if (state.chart1) state.chart1.destroy();
+      if (state.chart2) state.chart2.destroy();
+
+      const ctx1 = document.getElementById('primaryCanvas').getContext('2d');
+      const isArea = tpl.primary_chart === 'area';
+      const c1Type = (tpl.primary_chart === 'line' || isArea) ? 'line' : 'bar';
+
+      state.chart1 = new Chart(ctx1, {
+        type: c1Type,
+        data: {
+          labels,
+          datasets: [{
+            label: analytics.primary_metric,
+            data: values,
+            backgroundColor: isArea ? tpl.primary_hex + '33' : tpl.palette,
+            borderColor: tpl.primary_hex,
+            borderWidth: 2,
+            fill: isArea,
+            tension: 0.35,
+            borderRadius: c1Type === 'bar' ? 6 : 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: tpl.text_hex, font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y: { ticks: { color: tpl.text_hex, font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.06)' } }
+          }
+        }
+      });
+
+      const ctx2 = document.getElementById('secondaryCanvas').getContext('2d');
+      const c2Type = ['pie', 'doughnut', 'line', 'bar'].includes(tpl.secondary_chart) ? tpl.secondary_chart : 'doughnut';
+      state.chart2 = new Chart(ctx2, {
+        type: c2Type,
+        data: {
+          labels,
+          datasets: [{
+            label: analytics.primary_metric,
+            data: values,
+            backgroundColor: tpl.palette,
+            borderColor: tpl.card_hex,
+            borderWidth: 2,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: tpl.text_hex, boxWidth: 10, font: { size: 10 } }
+            }
+          },
+          scales: (c2Type === 'pie' || c2Type === 'doughnut') ? {} : {
+            x: { ticks: { color: tpl.text_hex, font: { size: 9 } }, grid: { display: false } },
+            y: { ticks: { color: tpl.text_hex, font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+          }
+        }
+      });
+    }
+
+    function renderDataTable(colNames, rows, colMeta = []) {
+      const typeMap = {};
+      colMeta.forEach(c => { typeMap[c.name] = c.sql_type; });
+
+      document.getElementById('sqlTableHead').innerHTML = `<tr>${colNames.map(c => `
+        <th class="px-3.5 py-2.5 whitespace-nowrap border-b border-white/10">
+          <span>${c}</span>
+          ${typeMap[c] ? `<span class="ml-1 text-[9px] text-teal-400/80">${typeMap[c]}</span>` : ''}
+        </th>
+      `).join('')}</tr>`;
+
+      document.getElementById('sqlTableBody').innerHTML = rows.map(r => `
+        <tr class="hover:bg-white/5 transition">
+          ${colNames.map(c => `<td class="px-3.5 py-2 whitespace-nowrap text-slate-200">${r[c] ?? ''}</td>`).join('')}
+        </tr>
+      `).join('');
+    }
+
+    function toggleSqlDrawer() {
+      document.getElementById('sqlDrawer').classList.toggle('hidden');
+    }
+
+    async function runCustomSql() {
+      if (!state.currentDataset) return;
+      const errBox = document.getElementById('sqlError');
+      errBox.classList.add('hidden');
+      const query = document.getElementById('sqlInput').value;
+      try {
+        const res = await fetch(`/api/datasets/${state.currentDataset.id}/sql`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'SQL error');
+        renderDataTable(data.columns, data.rows);
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function triggerExport() {
+      if (!state.currentDataset) return;
+      const url = `/api/export/${state.currentDataset.id}?mode=${state.outputMode}&platform=${state.platform}&template_id=${state.selectedTemplateId}`;
+      window.location.href = url;
+    }
+
+    function setLoading(isLoading) {
+      document.getElementById('ingestSpinner').classList.toggle('hidden', !isLoading);
+    }
+
+    function showStatus(msg, isError) {
+      const el = document.getElementById('statusBanner');
+      el.textContent = msg;
+      el.className = isError
+        ? 'text-xs px-3.5 py-2.5 rounded-xl border bg-rose-500/10 border-rose-500/30 text-rose-300'
+        : 'text-xs px-3.5 py-2.5 rounded-xl border bg-teal-500/10 border-teal-500/30 text-teal-200';
+      el.classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
